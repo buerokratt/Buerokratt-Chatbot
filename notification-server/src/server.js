@@ -4,7 +4,7 @@ const csurf = require('csurf');
 const express = require('express');
 const helmet = require('helmet');
 
-const { buildNotificationSearchInterval, buildQueueCounter } = require('./addOns');
+const { buildNotificationSearchInterval } = require('./addOns');
 const { sendAzureAgenticRequest } = require('./azureAgenticRequest');
 const { extractMessageTextPart } = require('./citationFormatting');
 const { serverConfig } = require('./config');
@@ -13,7 +13,6 @@ const { addToLogoutQueue, removeFromLogoutQueue } = require('./logoutQueue');
 const {
   enqueueChatId,
   dequeueChatId,
-  sendBulkNotification,
   createAgenticStreamRequest,
   createLLMOrchestrationStreamRequest,
 } = require('./openSearch');
@@ -41,15 +40,6 @@ app.get('/sse/notifications/:channelId', (req, res) => {
   });
 });
 
-app.get('/sse/queue/:id', (req, res) => {
-  const { id } = req.params;
-  buildSSEResponse({
-    req,
-    res,
-    buildCallbackFunction: buildQueueCounter({ id }),
-  });
-});
-
 // LLM Module GUI streaming connection
 app.get('/sse/stream/:channelId', (req, res) => {
   const { channelId } = req.params;
@@ -74,15 +64,6 @@ app.get('/sse/stream/:channelId', (req, res) => {
 });
 
 app.use(createRequestLogger());
-
-app.post('/bulk-notifications', async (req, res) => {
-  try {
-    await sendBulkNotification(req.body);
-    res.status(200).json({ response: 'sent successfully' });
-  } catch {
-    res.status(500).json({ response: 'error' });
-  }
-});
 
 app.post('/add-to-logout-queue', async (req, res) => {
   const cookies = req.headers.cookie;
