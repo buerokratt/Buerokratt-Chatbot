@@ -5,6 +5,7 @@ import { ReactComponent as BykLogo } from 'assets/logo.svg';
 import { AxiosError } from 'axios';
 import { Button, Dialog, Drawer, Icon, Section, Switch, SwitchBox, Track } from 'components';
 import { useDing } from 'hooks/useAudio';
+import useExtendUserSession from 'hooks/useExtendUserSession';
 import { useToast } from 'hooks/useToast';
 import { FC, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -184,6 +185,8 @@ const Header: FC = () => {
       await apiDev.post('chats/assigned/unclaim');
     },
   });
+
+  const extendUserSessionMutation = useExtendUserSession();
 
   const customerSupportActivityMutation = useMutation({
     mutationFn: (data: CustomerSupportActivityDTO) =>
