@@ -110,7 +110,7 @@
     "msw": "^3.0.10",
     "prettier": "^3.7.4",
     "sass": "^1.57.0",
-    "typescript": "^4.9.3",
+    "typescript": "^5.9.3",
     "typescript-eslint": "^8.46.4",
     "vite": "^6.4.4",
     "vite-plugin-env-compatible": "^1.1.1",
