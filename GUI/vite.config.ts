@@ -19,7 +19,7 @@ export default defineConfig({
       include: '**/node_modules/@buerokratt-ria/**/*.svg',
       svgrOptions: { exportType: 'named' },
     }),
-    notificationsServiceWorker()
+    notificationsServiceWorker(),
   ],
   base: 'chat',
   css: {
