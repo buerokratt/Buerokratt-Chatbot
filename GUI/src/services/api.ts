@@ -1,5 +1,6 @@
-import axios, { AxiosError } from 'axios';
-import { useEffect } from 'react';
+import { useExtendUserSessionMutation } from '@buerokratt-ria/header';
+import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
+import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const api = axios.create({
@@ -34,8 +35,10 @@ const notificationApiDev = axios.create({
 
 const AxiosInterceptor = ({ children }) => {
   const { t } = useTranslation();
+  const { mutateAsync: extendSession } = useExtendUserSessionMutation();
+  const refreshPromise = useRef<Promise<unknown> | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const resInterceptor = (response: any) => {
       import.meta.env.DEBUG_ENABLED && console.debug(response);
 
@@ -45,23 +48,47 @@ const AxiosInterceptor = ({ children }) => {
     const errInterceptor = (error: any) => {
       import.meta.env.DEBUG_ENABLED && console.debug(error);
 
-      let message = t('global.notificationErrorMsg');
+      const message = t('global.notificationErrorMsg');
 
       return Promise.reject(
         new Error(t(`errors.${error.response?.data?.response}`, { defaultValue: message }) ?? message),
       );
     };
 
+    const handleUnauthorizedResponse = (client: AxiosInstance) => async (error: AxiosError) => {
+      const config = error.config as (InternalAxiosRequestConfig & { _sessionRetried?: boolean }) | undefined;
+      const responseBody = (error.response?.data as { response?: { code?: string } } | undefined)?.response;
+      if (error.response?.status === 401 && responseBody?.code === 'REFRESH' && config && !config._sessionRetried) {
+        config._sessionRetried = true;
+        if (!refreshPromise.current) {
+          refreshPromise.current = extendSession().finally(() => {
+            refreshPromise.current = null;
+          });
+        }
+        await refreshPromise.current;
+        return client.request(config);
+      }
+
+      if (error.response?.status === 401 && responseBody?.code !== 'REFRESH') {
+        window.location.href = import.meta.env.REACT_APP_CUSTOMER_SERVICE_LOGIN;
+      }
+      return Promise.reject(error);
+    };
+
+    const apiAuthInterceptor = api.interceptors.response.use(undefined, handleUnauthorizedResponse(api));
+    const apiDevAuthInterceptor = apiDev.interceptors.response.use(undefined, handleUnauthorizedResponse(apiDev));
     const apiInterceptor = api.interceptors.response.use(resInterceptor, errInterceptor);
     const apiDevInterceptor = apiDev.interceptors.response.use(resInterceptor, errInterceptor);
     const notificationApiDevInterceptor = notificationApiDev.interceptors.response.use(resInterceptor, errInterceptor);
 
     return () => {
       api.interceptors.response.eject(apiInterceptor);
+      api.interceptors.response.eject(apiAuthInterceptor);
       notificationApiDev.interceptors.response.eject(notificationApiDevInterceptor);
       apiDev.interceptors.response.eject(apiDevInterceptor);
+      apiDev.interceptors.response.eject(apiDevAuthInterceptor);
     };
-  }, [t]);
+  }, [t, extendSession]);
 
   return children;
 };
@@ -71,21 +98,9 @@ const handleRequestError = (error: AxiosError) => {
   return Promise.reject(new Error(error.message));
 };
 
-const handleUnauthorizedResponse = (error: AxiosError) => {
-  if (error.response?.status === 401) {
-    window.location.href = import.meta.env.REACT_APP_CUSTOMER_SERVICE_LOGIN;
-  }
-  if (error.response?.status === 403) {
-    // To be added: handle forbidden requests
-  }
-  return Promise.reject(new Error(error.message));
-};
-
 api.interceptors.request.use((axiosRequest) => axiosRequest, handleRequestError);
-api.interceptors.response.use((response) => response, handleUnauthorizedResponse);
 
 apiDev.interceptors.request.use((axiosRequest) => axiosRequest, handleRequestError);
-apiDev.interceptors.response.use((response) => response, handleUnauthorizedResponse);
 
 notificationApiDev.interceptors.request.use((axiosRequest) => axiosRequest, handleRequestError);
 

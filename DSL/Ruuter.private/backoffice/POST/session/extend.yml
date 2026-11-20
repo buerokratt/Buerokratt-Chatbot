@@ -1,0 +1,115 @@
+declaration:
+  call: declare
+  version: 0.1
+  description: "Decription placeholder for 'EXTEND'"
+  method: post
+  accepts: json
+  returns: json
+  namespace: backoffice
+  allowlist:
+    header:
+      - field: cookie
+        type: string
+        description: "Cookie field"
+
+get_user_info:
+  call: http.post
+  args:
+    url: "[#CHATBOT_TIM]/jwt/custom-jwt-userinfo"
+    contentType: plaintext
+    headers:
+      cookie: ${incoming.headers.cookie}
+    plaintext: "customJwtCookie"
+  result: user_info
+  error: return_extend_fail_private
+  next: check_user_info
+
+check_user_info:
+  switch:
+    - condition: ${200 <= user_info.response.statusCodeValue && user_info.response.statusCodeValue < 300 && user_info.response.body != null && user_info.response.body.idCode != null}
+      next: get_user_roles
+  next: return_extend_fail_private
+
+get_user_roles:
+  call: http.post
+  args:
+    url: "[#CHATBOT_RESQL]/get-user-role"
+    body:
+      userIdCode: ${user_info.response.body.idCode}
+  result: roles_result
+  error: return_extend_fail_private
+  next: check_user_roles
+
+check_user_roles:
+  switch:
+    - condition: ${200 <= roles_result.response.statusCodeValue && roles_result.response.statusCodeValue < 300 && roles_result.response.body != null && roles_result.response.body.length > 0 && Array.isArray(roles_result.response.body[0].authorities)}
+      next: get_session_length
+  next: return_extend_fail_private
+
+get_session_length:
+  call: http.post
+  args:
+    url: "[#CHATBOT_RESQL]/get-configuration"
+    body:
+      key: "session_length"
+  result: session_result
+  error: return_extend_fail_private
+  next: check_session_response
+
+check_session_response:
+  switch:
+    - condition: ${200 <= session_result.response.statusCodeValue && session_result.response.statusCodeValue < 300 && Array.isArray(session_result.response.body)}
+      next: prepare_token_content
+  next: return_extend_fail_private
+
+prepare_token_content:
+  assign:
+    expiration_in_minutes: ${session_result.response.body[0]?.value ?? '120'}
+    token_content: '$=Object.fromEntries(Object.entries(user_info.response.body).filter(([key]) => !["JWTCreated", "JWTExpirationTimestamp", "JWTUpdateRequired", "authorities"].includes(key)).concat([["authorities", roles_result.response.body[0].authorities]]))='
+  next: check_session_length
+
+check_session_length:
+  switch:
+    - condition: ${Number.isInteger(Number(expiration_in_minutes)) && Number(expiration_in_minutes) >= 1}
+      next: extend_cookie
+  next: return_extend_fail_private
+
+extend_cookie:
+  call: http.post
+  args:
+    url: "[#CHATBOT_TIM]/jwt/custom-jwt-extend"
+    headers:
+      cookie: ${incoming.headers.cookie}
+    body:
+      JWTName: "customJwtCookie"
+      expirationInMinutes: ${Number(expiration_in_minutes)}
+      content: ${token_content}
+  result: cookie_result
+  error: return_extend_fail_private
+  next: check_extend_response
+
+check_extend_response:
+  switch:
+    - condition: ${200 <= cookie_result.response.statusCodeValue && cookie_result.response.statusCodeValue < 300 && cookie_result.response.body != null && cookie_result.response.body.token != null && cookie_result.response.body.token.length > 0}
+      next: assign_cookie
+  next: return_extend_fail_private
+
+assign_cookie:
+  assign:
+    setCookie:
+      customJwtCookie: ${cookie_result.response.body.token}
+      Domain: "[#DOMAIN]"
+      Secure: true
+      HttpOnly: true
+      SameSite: "[#COOKIE_SAME_SITE]"
+
+return_result:
+  headers:
+    Set-Cookie: ${setCookie}
+  return: ${cookie_result.response.body.token}
+  next: end
+
+return_extend_fail_private:
+  return: "Failed to extend JWT Cookie"
+  status: 400
+  next: end
