@@ -626,7 +626,7 @@
         "azureClientSecret": "Azure'is registreeritud agendi rakenduse secret",
         "azureAgenticMaxOutputTokens": "Maksimaalne tokenite arv mida agent saab ühele päringule vastust koostades kulutada. Sinna hulka arvestatakse ka tokenid mida agent kasutab sisemiselt enne otsingut või otsingu vältel.",
         "azureAgenticUseStructuredInputs": "Kui see on sisse lülitatud, edastatakse iga sõnumi saatmise hetkel lõppkasutaja avatud lehe URL Foundry agendile struktureeritud sisendina 'url'. Agent peab defineerima struktureeritud sisendi 'url' (nt kasutades seda juhistes või Azure AI Search filtris kujul {{url}}). Väljalülitatuna saadetakse päringud ilma struktureeritud sisenditeta.",
-        "citationDocumentIdEnabled": "Kirjeldus lisandub peagi."
+        "citationDocumentIdEnabled": "Valides \"jah\", lisatakse viitedokumendi 'id' väärtus viite konteksti väljale 'key'. Vaikimisi: \"ei\"."
       }
     },
     "chatAnalysis": {
