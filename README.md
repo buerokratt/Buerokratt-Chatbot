@@ -74,6 +74,19 @@ tim:
     cpus: "0.5"
     mem_limit: "512M"
 ```
+- Create a directory called `config/auth-layer` and add `env-config.js` under it with your values for authentication layer (For development purposes only)
+- In `docker-compose.yml` add/Modify authentication layer container to be the following (For development purposes only)
+```
+services:
+  authentication-layer:
+    container_name: authentication-layer
+    image: authentication-layer
+    ports:
+      - 3004:3004
+    volumes:
+      - ./config/auth-layer/env-config.js:/app/public/env-config.js:ro
+```
+- Make sure `auth/tara` endpoint is present and all its required resql queries are present (For development purposes only)
 - Run `docker compose up -d` in your current working repository
 
 
