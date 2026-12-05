@@ -32,6 +32,51 @@ This repo will primarily contain:
 
 - Navigate to current repo and run `docker-compose up -d`
 
+### Authentication developement setup
+
+- Clone [Gov SSO](https://github.com/buerokratt/GovSSO-Mock) and checkout `master` branch
+- Navigate to `config/clients.json` and replace the files content with the following
+```
+[
+  {
+    "client_id": "tim-local",
+    "backchannel_logout_uri": "http://localhost:8085/oauth2/back-channel-logout/govsso",
+    "redirect_uris": ["http://localhost:8085/authenticate"],
+    "post_logout_redirect_uris": ["http://localhost:8085/"]
+  }
+]
+
+```
+- Navigate to `confing/users.json` and replace the first user `sub` value with `EE30303039914` and then run `docker compose up -d` command
+- Navigate to your current working repository and add the add/replace your tim container in `docker-compose.yml`
+
+```
+tim:
+    container_name: tim
+    image: tim
+    depends_on:
+      - tim-postgresql
+    environment:
+      - SECURITY_ALLOWLIST_JWT=ruuter-private,ruuter-public,data-mapper,resql,tim,tim-postgresql,chat-widget,authentication-layer,127.0.0.1,::1
+      - JWT_INTEGRATION_SIGNATURE_KEY_STORE_PASSWORD=defaultpassword
+      - SECURITY_OAUTH2_GOVSSO_ENABLED=true
+      - AUTH_SUCCESS_REDIRECT_WHITELIST=http://localhost:3001.*,http://localhost:3004.*,http://localhost:8085.*
+      - JAVA_TOOL_OPTIONS=-Djavax.net.ssl.trustStore=/govsso-truststore.p12 -Djavax.net.ssl.trustStorePassword=changeit -Djavax.net.ssl.trustStoreType=PKCS12
+    volumes:
+      - ../GovSSO-Mock/config/tls/client/client.localhost.truststore.p12:/govsso-truststore.p12:ro
+    ports:
+      - 8085:8085
+    networks:
+      - bykstack
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      - "govsso-mock.localhost:host-gateway"
+    cpus: "0.5"
+    mem_limit: "512M"
+```
+- Run `docker compose up -d` in your current working repository
+
+
 ### Database setup
 
 - For setting up the database initially, run
@@ -41,9 +86,8 @@ This repo will primarily contain:
 
 ### Logging in and using GUI
 
-1. Open <http://localhost:3004/et/dev-auth>.
-2. Enter `EE30303039914` as login, leave password empty.
-3. Click on log in and wait, can take up to a minute.
+1. Open <http://localhost:3004/et/login>.
+2. Click on log in and authenticate
 
 ### Open Search
 
