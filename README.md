@@ -107,3 +107,37 @@ Unpaginated chat and message responses can exceed Ruuter's default 256 KiB HTTP 
 The appropriate limit is deployment-specific and may require future tuning. Export size depends on each client's chat volume, the number and length of messages, selected filters, and general usage patterns. Keeping the value in `constants.ini` allows it to be adjusted for a client's data profile without changing the download DSL.
 
 The limit applies separately to the chat response and the message response; it is not a combined export-size limit. If either data-fetch request fails, the download endpoint returns HTTP 500 with `Failed to fetch chat history export data`.
+
+
+---
+
+### GitHub Actions
+
+This repository uses `gh actions-lock` to pin workflow actions and their
+transitive dependencies in `.github/workflows/actions.lock`. Authenticate the
+GitHub CLI with GitHub.com before updating the lockfile:
+
+```bash
+gh auth login --hostname github.com
+gh actions-lock
+```
+
+Run `gh actions-lock` after changing a workflow's `uses:` reference or an
+action manifest's dependencies, then review the workflow and lockfile diffs.
+Run `gh actions-lock --verify` to check the lockfile against the workflows and
+the upstream action refs. The `verify-lockfile` workflow runs this check on
+pull requests and on pushes to `main` when workflow or action-manifest files
+change.
+
+This repository currently has no local composite actions. If one is added,
+`uses: ./path/to/action` resolves from the runner's checked-out workspace and
+requires a checkout step first. `uses: $/path/to/action` resolves to the same
+repository at the commit running the workflow, independently of the workspace
+checkout. To migrate local action references from `./` to `$/`, run:
+
+```bash
+gh actions-lock --migrate-local-actions
+```
+
+The `$/` syntax is supported on GitHub.com and GitHub Enterprise Cloud, but not
+GitHub Enterprise Server.

@@ -1,6 +1,6 @@
-ARG nginx_version=nginx:1.25.4-alpine
+ARG nginx_version=nginx:1.30.8-alpine
 
-FROM node:22.18.0-alpine AS image
+FROM node:24.24.0-alpine AS image
 WORKDIR /usr/buerokratt-chatbot
 COPY ./package*.json ./
 

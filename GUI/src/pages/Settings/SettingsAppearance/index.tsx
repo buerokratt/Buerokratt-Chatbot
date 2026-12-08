@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import bykLogo from 'assets/logo-white.svg';
+import bykLogo from 'assets/logo-white.svg?url';
 import { AxiosError } from 'axios';
 import clsx from 'clsx';
 import { Button, Card, FormInput, FormSelect, Icon, Switch, Track } from 'components';

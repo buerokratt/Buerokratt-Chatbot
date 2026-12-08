@@ -1,7 +1,7 @@
 import { USER_IDLE_STATUS_TIMEOUT } from 'constants/config';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ReactComponent as BykLogo } from 'assets/logo.svg';
+import BykLogo from 'assets/logo.svg?react';
 import { AxiosError } from 'axios';
 import { Button, Dialog, Drawer, Icon, Section, Switch, SwitchBox, Track } from 'components';
 import { useDing } from 'hooks/useAudio';

@@ -1,4 +1,4 @@
-import { ReactComponent as BykLogoWhite } from 'assets/logo-white.svg';
+import BykLogoWhite from 'assets/logo-white.svg?react';
 import clsx from 'clsx';
 import { Button, FormSelect, FormTextarea, Icon, Track } from 'components';
 import ChatEvent from 'components/ChatEvent';
