@@ -1,9 +1,26 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const config = require('./config.js');
 
 describe('config', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('enables request header logging for true irrespective of case', () => {
+    vi.stubEnv('LOG_REQUEST_HEADERS', 'TrUe');
+    expect(config.serverConfig.logRequestHeaders).toBe(true);
+  });
+
+  it('disables request header logging when the setting is false', () => {
+    vi.stubEnv('LOG_REQUEST_HEADERS', 'false');
+    expect(config.serverConfig.logRequestHeaders).toBe(false);
+  });
+
+  it('disables request header logging when the setting is missing', () => {
+    vi.stubEnv('LOG_REQUEST_HEADERS', undefined);
+    expect(config.serverConfig.logRequestHeaders).toBe(false);
+  });
+
   it('should export openSearchConfig with required properties', () => {
     expect(config.openSearchConfig).toBeDefined();
     expect(config.openSearchConfig.notificationIndex).toBe('notifications');

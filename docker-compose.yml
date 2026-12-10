@@ -297,6 +297,7 @@ services:
       OPENSEARCH_USERNAME: admin
       OPENSEARCH_PASSWORD: admin
       PORT: 4040
+      LOG_REQUEST_HEADERS: ${LOG_REQUEST_HEADERS:-false}
       REFRESH_INTERVAL: 1000
       QUEUE_REFRESH_INTERVAL: 4000
       CORS_WHITELIST_ORIGINS: http://localhost:3001,http://localhost:3003,http://localhost:3004,http://localhost:8080
