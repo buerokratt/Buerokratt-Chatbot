@@ -244,7 +244,7 @@ async function createAgenticStreamRequest({
         await deliverResponse({ response, connectionId, channelId, sender, stream, citationDocumentIdEnabled });
       } catch (error) {
         if (activeConnections.has(connectionId)) {
-          const errorMessage = `Failed to ${stream ? 'stream' : 'generate'} response: ${error.message}`;
+          const errorMessage = `Failed to ${stream ? 'stream' : 'generate'} response`;
           sender({
             type: stream ? 'stream_error' : 'response_error',
             channelId,
@@ -499,7 +499,13 @@ async function handleLLMConnection(connectionId, connData, orchestrationPayload,
   } catch (error) {
     console.error(`LLM streaming error for connection ${connectionId}:`, error);
     if (activeConnections.has(connectionId)) {
-      sender({ type: 'stream_error', error: error.message, streamId: channelId, channelId, isComplete: true });
+      sender({
+        type: 'stream_error',
+        error: 'Failed to stream response',
+        streamId: channelId,
+        channelId,
+        isComplete: true,
+      });
     }
   }
 }
