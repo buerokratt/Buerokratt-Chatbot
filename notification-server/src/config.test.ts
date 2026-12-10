@@ -21,6 +21,15 @@ describe('config', () => {
     expect(config.serverConfig.logRequestHeaders).toBe(false);
   });
 
+  it('accepts trace case-insensitively and defaults unknown log levels to info', () => {
+    vi.stubEnv('LOG_LEVEL', 'TrAcE');
+    expect(config.serverConfig.logLevel).toBe('trace');
+    vi.stubEnv('LOG_LEVEL', 'unknown');
+    expect(config.serverConfig.logLevel).toBe('info');
+    vi.stubEnv('LOG_LEVEL', undefined);
+    expect(config.serverConfig.logLevel).toBe('info');
+  });
+
   it('should export openSearchConfig with required properties', () => {
     expect(config.openSearchConfig).toBeDefined();
     expect(config.openSearchConfig.notificationIndex).toBe('notifications');

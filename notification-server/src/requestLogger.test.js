@@ -40,14 +40,82 @@ function expectSensitiveKeyExcluded(key) {
 }
 
 describe('request logger', () => {
+  beforeEach(() => vi.stubEnv('LOG_LEVEL', 'info'));
   afterEach(() => vi.unstubAllEnvs());
+
+  it('uses the configured level consistently if it changes after the logger is created', () => {
+    vi.stubEnv('LOG_REQUEST_HEADERS', 'true');
+    const logger = { log: vi.fn() };
+    const middleware = createRequestLogger({ logger });
+    vi.stubEnv('LOG_LEVEL', 'trace');
+    middleware({ method: 'GET', path: '/test', headers: { 'x-real-ip': '192.0.2.10' } }, {}, vi.fn());
+    expect(JSON.parse(logger.log.mock.calls[0][0])).toMatchObject({
+      level: 'trace',
+      headers: { 'x-real-ip': '192.0.2.10' },
+    });
+  });
+
+  it('logs a JSON info entry with IP addresses redacted', () => {
+    vi.stubEnv('LOG_LEVEL', 'info');
+    vi.stubEnv('LOG_REQUEST_HEADERS', 'true');
+    const { logger } = runRequest({ method: 'GET', path: '/test', headers: { 'x-real-ip': '192.0.2.10' } });
+    expect(JSON.parse(logger.log.mock.calls[0][0])).toMatchObject({
+      level: 'info',
+      method: 'GET',
+      path: '/test',
+      headers: { 'x-real-ip': '[REDACTED]' },
+    });
+  });
+
+  it('shows IP addresses at trace while redacting authentication headers', () => {
+    vi.stubEnv('LOG_LEVEL', 'trace');
+    vi.stubEnv('LOG_REQUEST_HEADERS', 'true');
+    const { logger } = runRequest({
+      method: 'GET',
+      path: '/test',
+      headers: {
+        ' X-Real-IP ': '192.0.2.10',
+        '\tX-Forwarded-For\t': '192.0.2.10, 192.0.2.20',
+        authorization: 'secret',
+        cookie: 'secret',
+      },
+    });
+    expect(JSON.parse(logger.log.mock.calls[0][0])).toMatchObject({
+      level: 'trace',
+      headers: {
+        ' X-Real-IP ': '192.0.2.10',
+        '\tX-Forwarded-For\t': '192.0.2.10, 192.0.2.20',
+        authorization: '[REDACTED]',
+        cookie: '[REDACTED]',
+      },
+    });
+  });
+
+  it('omits headers at trace when header logging is disabled', () => {
+    vi.stubEnv('LOG_LEVEL', 'trace');
+    vi.stubEnv('LOG_REQUEST_HEADERS', 'false');
+    const { logger } = runRequest({ method: 'GET', path: '/test', headers: { 'x-real-ip': '192.0.2.10' } });
+    expect(JSON.parse(logger.log.mock.calls[0][0])).not.toHaveProperty('headers');
+  });
+
+  it('uses info when the log level is invalid or missing', () => {
+    for (const level of ['invalid', undefined]) {
+      vi.stubEnv('LOG_LEVEL', level);
+      vi.stubEnv('LOG_REQUEST_HEADERS', 'true');
+      const { logger } = runRequest({ method: 'GET', path: '/test', headers: { 'x-real-ip': '192.0.2.10' } });
+      expect(JSON.parse(logger.log.mock.calls[0][0])).toMatchObject({
+        level: 'info',
+        headers: { 'x-real-ip': '[REDACTED]' },
+      });
+    }
+  });
 
   it('immediately logs the actual request path, including for an unknown route', () => {
     vi.stubEnv('LOG_REQUEST_HEADERS', 'false');
     const logger = { log: vi.fn() };
     const next = vi.fn();
     createRequestLogger({ logger })({ method: 'GET', path: '/test' }, {}, next);
-    expect(logger.log).toHaveBeenCalledWith(expect.stringMatching(/^\[.+\] GET \/test$/));
+    expect(JSON.parse(logger.log.mock.calls[0][0])).toMatchObject({ method: 'GET', path: '/test' });
     expect(next).toHaveBeenCalledOnce();
   });
 
@@ -56,7 +124,7 @@ describe('request logger', () => {
     const configSpy = vi.spyOn(serverConfig, 'logRequestHeaders', 'get').mockReturnValue(true);
     try {
       const { logger } = runRequest({ method: 'GET', headers: { authorization: 'secret' } });
-      expect(logger.log.mock.calls[1][1].authorization).toBe('[REDACTED]');
+      expect(JSON.parse(logger.log.mock.calls[0][0]).headers.authorization).toBe('[REDACTED]');
     } finally {
       configSpy.mockRestore();
     }
@@ -71,7 +139,7 @@ describe('request logger', () => {
       body: { message: 'body-secret' },
     };
     const { logger } = runRequest(req);
-    expect(logger.log.mock.calls[1][1]).toEqual({
+    expect(JSON.parse(logger.log.mock.calls[0][0]).headers).toEqual({
       authorization: '[REDACTED]',
       cookie: '[REDACTED]',
       'content-type': 'application/json',
@@ -85,7 +153,7 @@ describe('request logger', () => {
       method: 'GET',
       headers: { ' Authorization ': 'secret-a', '\tCOOKIE\t': 'secret-b', ' azure_client_secret ': 'secret-c' },
     });
-    expect(logger.log.mock.calls[1][1]).toEqual({
+    expect(JSON.parse(logger.log.mock.calls[0][0]).headers).toEqual({
       ' Authorization ': '[REDACTED]',
       '\tCOOKIE\t': '[REDACTED]',
       ' azure_client_secret ': '[REDACTED]',
@@ -95,20 +163,20 @@ describe('request logger', () => {
   it('redacts the X-Real-IP header', () => {
     vi.stubEnv('LOG_REQUEST_HEADERS', 'true');
     const { logger } = runRequest({ method: 'GET', headers: { 'x-real-ip': '192.0.2.1' } });
-    expect(logger.log.mock.calls[1][1]['x-real-ip']).toBe('[REDACTED]');
+    expect(JSON.parse(logger.log.mock.calls[0][0]).headers['x-real-ip']).toBe('[REDACTED]');
   });
 
   it('redacts the X-Forwarded-For header', () => {
     vi.stubEnv('LOG_REQUEST_HEADERS', 'true');
     const { logger } = runRequest({ method: 'GET', headers: { 'x-forwarded-for': '192.0.2.1, 192.0.2.2' } });
-    expect(logger.log.mock.calls[1][1]['x-forwarded-for']).toBe('[REDACTED]');
+    expect(JSON.parse(logger.log.mock.calls[0][0]).headers['x-forwarded-for']).toBe('[REDACTED]');
   });
 
   it('redacts IP headers with mixed case and surrounding whitespace', () => {
     vi.stubEnv('LOG_REQUEST_HEADERS', 'true');
     const headers = { ' X-Real-IP ': '192.0.2.1', '\tX-Forwarded-For\t': '192.0.2.2' };
     const { logger } = runRequest({ method: 'GET', headers });
-    expect(logger.log.mock.calls[1][1]).toEqual({
+    expect(JSON.parse(logger.log.mock.calls[0][0]).headers).toEqual({
       ' X-Real-IP ': '[REDACTED]',
       '\tX-Forwarded-For\t': '[REDACTED]',
     });
@@ -129,7 +197,28 @@ describe('request logger', () => {
       ].map((name) => [name, 'secret']),
     );
     const { logger } = runRequest({ method: 'GET', headers });
-    expect(Object.values(logger.log.mock.calls[1][1])).toEqual(Array(8).fill('[REDACTED]'));
+    expect(Object.values(JSON.parse(logger.log.mock.calls[0][0]).headers)).toEqual(Array(8).fill('[REDACTED]'));
+  });
+
+  it('keeps all secret headers redacted at trace', () => {
+    vi.stubEnv('LOG_LEVEL', 'trace');
+    vi.stubEnv('LOG_REQUEST_HEADERS', 'true');
+    const names = [
+      'authorization',
+      'proxy-authorization',
+      'cookie',
+      'set-cookie',
+      'x-csrf-token',
+      'x-xsrf-token',
+      'x-api-key',
+      'api-key',
+      'azure_client_secret',
+    ];
+    const headers = Object.fromEntries(names.map((name) => [name, 'secret']));
+    const { logger } = runRequest({ method: 'GET', path: '/test', headers });
+    expect(Object.values(JSON.parse(logger.log.mock.calls[0][0]).headers)).toEqual(
+      Array(names.length).fill('[REDACTED]'),
+    );
   });
 
   it('does not log headers when the environment value is not true', () => {
@@ -141,7 +230,7 @@ describe('request logger', () => {
   it('handles missing headers when header logging is enabled', () => {
     vi.stubEnv('LOG_REQUEST_HEADERS', 'true');
     const { logger } = runRequest({ method: 'GET' });
-    expect(logger.log.mock.calls[1][1]).toEqual({});
+    expect(JSON.parse(logger.log.mock.calls[0][0]).headers).toEqual({});
   });
 
   it('logs safe metadata immediately before calling next', () => {
@@ -160,7 +249,10 @@ describe('request logger', () => {
       body: { message: 'body-secret' },
     };
     const { logger } = runRequest(req);
-    expect(logger.log.mock.calls[0][0]).toMatch(/POST \/channels\/channel-id\/stream$/);
+    expect(JSON.parse(logger.log.mock.calls[0][0])).toMatchObject({
+      method: 'POST',
+      path: '/channels/channel-id/stream',
+    });
     expect(JSON.stringify(logger.log.mock.calls)).not.toContain('query-secret');
     expect(JSON.stringify(logger.log.mock.calls)).not.toContain('body-secret');
   });
@@ -246,8 +338,11 @@ describe('Express integration', () => {
       expect(await response.json()).toEqual({ response: 'response-secret' });
       const missing = await fetch(`${base}/unknown/path-secret?token=query-secret`);
       expect(missing.status).toBe(404);
-      expect(logger.log.mock.calls[0][0]).toContain('POST /channels/channel-secret/stream');
-      expect(logger.log.mock.calls[1][0]).toContain('GET /unknown/path-secret');
+      expect(JSON.parse(logger.log.mock.calls[0][0])).toMatchObject({
+        method: 'POST',
+        path: '/channels/channel-secret/stream',
+      });
+      expect(JSON.parse(logger.log.mock.calls[1][0])).toMatchObject({ method: 'GET', path: '/unknown/path-secret' });
       const logs = JSON.stringify(logger.log.mock.calls);
       for (const secret of ['query-secret', 'header-secret', 'body-secret', 'response-secret']) {
         expect(logs).not.toContain(secret);

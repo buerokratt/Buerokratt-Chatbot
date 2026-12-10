@@ -25,6 +25,9 @@ module.exports = {
     get logRequestHeaders() {
       return process.env.LOG_REQUEST_HEADERS?.toLowerCase() === 'true';
     },
+    get logLevel() {
+      return process.env.LOG_LEVEL?.toLowerCase() === 'trace' ? 'trace' : 'info';
+    },
   },
   azureAgenticAuthConfig: {
     grantType: process.env.AZURE_GRANT_TYPE,
