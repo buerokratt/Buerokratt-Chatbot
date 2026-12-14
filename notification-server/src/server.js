@@ -17,6 +17,7 @@ const {
   createAgenticStreamRequest,
   createLLMOrchestrationStreamRequest,
 } = require('./openSearch');
+const { createRequestLogger } = require('./requestLogger');
 const { buildSSEResponse } = require('./sseUtil');
 const { createLLMOrchestrationStreamRequest: createLLMGuiStreamRequest } = require('./streamingService');
 const streamQueue = require('./streamQueue');
@@ -72,16 +73,7 @@ app.get('/sse/stream/:channelId', (req, res) => {
   });
 });
 
-app.use((req, res, next) => {
-  console.log('NEW REQUEST');
-  console.log(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl}`);
-  console.log('Headers:', req.headers);
-  if (req.body && Object.keys(req.body).length > 0) {
-    console.log('Body:', req.body);
-  }
-  console.log('---------------------------------------------------');
-  next();
-});
+app.use(createRequestLogger());
 
 app.post('/bulk-notifications', async (req, res) => {
   try {

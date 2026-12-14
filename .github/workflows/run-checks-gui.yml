@@ -46,6 +46,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6.1.0
       - run: docker image build .
         working-directory: GUI

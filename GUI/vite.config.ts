@@ -7,8 +7,26 @@ import path from 'path';
 // https://vitejs.dev/config/
 export default defineConfig({
   envPrefix: 'REACT_APP_',
-  plugins: [react(), tsconfigPaths(), svgr()],
+  plugins: [
+    react(),
+    tsconfigPaths(),
+    svgr(),
+    // TODO: Remove after @buerokratt-ria/header and @buerokratt-ria/common-gui-components
+    // migrate their SVG imports from the legacy named ReactComponent export to ?react,
+    // and the GUI adopts package releases containing that migration.
+    svgr({
+      include: '**/node_modules/@buerokratt-ria/**/*.svg',
+      svgrOptions: { exportType: 'named' },
+    }),
+  ],
   base: 'chat',
+  css: {
+    preprocessorOptions: {
+      scss: {
+        loadPaths: [path.resolve(__dirname)],
+      },
+    },
+  },
   build: {
     outDir: './build',
     target: 'es2015',

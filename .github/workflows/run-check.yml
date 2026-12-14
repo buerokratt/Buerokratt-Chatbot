@@ -16,8 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6.1.0
+      - uses: actions/setup-node@v4.4.0
         with:
           node-version-file: '${{ inputs.working_directory }}/package.json'
           cache: npm

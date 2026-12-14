@@ -98,8 +98,7 @@ async function sendAzureAgenticRequest(messages, options = {}) {
     const response = await fetch(requestUrl, fetchOptions);
 
     if (!response.ok) {
-      const errorData = await response.text();
-      throw new Error(`Azure Agentic API request failed: ${response.status} - ${errorData}`);
+      throw new Error(`Azure Agentic API request failed`);
     }
 
     if (stream) {
