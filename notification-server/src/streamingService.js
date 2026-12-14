@@ -240,7 +240,7 @@ async function streamToConnection({ connectionId, connData, channelId, message, 
     if (activeConnections.has(connectionId)) {
       sender({
         type: 'stream_error',
-        error: idleTimedOut ? 'The response timed out. Please try again.' : error.message,
+        error: idleTimedOut ? 'The response timed out. Please try again.' : 'Failed to stream response.',
         streamId: channelId,
         channelId,
         isComplete: true,

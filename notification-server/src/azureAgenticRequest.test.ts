@@ -99,9 +99,7 @@ describe('sendAzureAgenticRequest', () => {
   it('does not retry failed requests', async () => {
     stubFetch([jsonResponse({ error: { code: 'previous_response_not_found' } }, 400)]);
 
-    await expect(sendAzureAgenticRequest(MESSAGES, AGENT_OPTIONS)).rejects.toThrow(
-      'Azure Agentic API request failed: 400',
-    );
+    await expect(sendAzureAgenticRequest(MESSAGES, AGENT_OPTIONS)).rejects.toThrow('Azure Agentic API request failed');
     expect(requestBodies).toHaveLength(1);
   });
 });

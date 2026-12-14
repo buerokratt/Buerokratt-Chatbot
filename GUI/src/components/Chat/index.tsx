@@ -2,7 +2,7 @@ import { CHAT_INPUT_LENGTH, isHiddenFeaturesEnabled } from 'constants/config';
 
 import { userStore as useHeaderStore } from '@buerokratt-ria/header';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ReactComponent as BykLogoWhite } from 'assets/logo-white.svg';
+import BykLogoWhite from 'assets/logo-white.svg?react';
 import { AxiosError } from 'axios';
 import clsx from 'clsx';
 import { Button, Icon, Label, Track } from 'components';

@@ -22,6 +22,12 @@ module.exports = {
     port: process.env.PORT || 4040,
     refreshInterval: process.env.REFRESH_INTERVAL || 1000,
     queueRefreshInterval: process.env.QUEUE_REFRESH_INTERVAL || 2000,
+    get logRequestHeaders() {
+      return process.env.LOG_REQUEST_HEADERS?.toLowerCase() === 'true';
+    },
+    get logLevel() {
+      return process.env.LOG_LEVEL?.toLowerCase() === 'trace' ? 'trace' : 'info';
+    },
   },
   azureAgenticAuthConfig: {
     grantType: process.env.AZURE_GRANT_TYPE,

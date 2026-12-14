@@ -160,7 +160,7 @@ copy_xlsx_to_s3:
     url: "[#CHATBOT_S3_FERRY]/v1/files/copy"
     body:
       destinationStorageType: "S3"
-      destinationConfigKey: "chats"
+      destinationConfigKey: "chatspublic"
       destinationFilePath: ${s3FilePath}
       sourceStorageType: "FS"
       sourceConfigKey: "[#CHATBOT_S3_FERRY_SOURCE_CONFIG_KEY]"

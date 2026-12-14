@@ -17,6 +17,7 @@ const {
   createAgenticStreamRequest,
   createLLMOrchestrationStreamRequest,
 } = require('./openSearch');
+const { createRequestLogger } = require('./requestLogger');
 const { buildSSEResponse } = require('./sseUtil');
 const { createLLMOrchestrationStreamRequest: createLLMGuiStreamRequest } = require('./streamingService');
 const streamQueue = require('./streamQueue');
@@ -72,16 +73,7 @@ app.get('/sse/stream/:channelId', (req, res) => {
   });
 });
 
-app.use((req, res, next) => {
-  console.log('NEW REQUEST');
-  console.log(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl}`);
-  console.log('Headers:', req.headers);
-  if (req.body && Object.keys(req.body).length > 0) {
-    console.log('Body:', req.body);
-  }
-  console.log('---------------------------------------------------');
-  next();
-});
+app.use(createRequestLogger());
 
 app.post('/bulk-notifications', async (req, res) => {
   try {
@@ -244,6 +236,7 @@ app.post('/channels/:channelId/stream', (req, res) => {
     azure_agentic_max_output_tokens,
     structured_inputs,
     raw_response = false,
+    citation_document_id_enabled = false,
   } = req.body;
 
   if (!messages || !Array.isArray(messages)) {
@@ -263,6 +256,7 @@ app.post('/channels/:channelId/stream', (req, res) => {
     azure_agentic_max_output_tokens,
     structured_inputs,
     raw_response,
+    citation_document_id_enabled,
   }).catch((error) => {
     console.error(`Stream error for channel ${channelId}:`, error.message);
   });
