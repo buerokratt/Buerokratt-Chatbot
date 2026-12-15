@@ -8,6 +8,17 @@ import path from 'path';
 export default defineConfig({
   envPrefix: 'REACT_APP_',
   plugins: [
+    {
+      name: 'runtime-env-placeholders',
+      apply: 'build',
+      enforce: 'pre',
+      // Runtime substitution supports only direct import.meta.env.REACT_APP_* access.
+      // Bracket notation, destructuring and dynamic keys are not supported.
+      transform(code, id) {
+        if (!/\.[cm]?[jt]sx?(?:\?|$)/.test(id) || !code.includes('import.meta.env.REACT_APP_')) return;
+        return code.replace(/\bimport\.meta\.env\.(REACT_APP_[A-Z0-9_]+)\b/g, 'globalThis.__runtime_$1__');
+      },
+    },
     react(),
     tsconfigPaths(),
     svgr(),

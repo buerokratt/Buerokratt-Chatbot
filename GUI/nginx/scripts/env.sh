@@ -1,16 +1,26 @@
-#!/bin/sh
-for key in $(compgen -e); do
-    if [[ $key == "REACT_APP_"* ]]; then
-        value=$(eval echo \$$key)
-        if [[ $key == "REACT_APP_MENU_JSON" ]]; then
-            wrapped_value="'${value}'"
-        else
-            wrapped_value="\"${value}\""
-        fi
-        for file in $(find /usr/share/nginx/html -type f \( -name '*.js' -o -name '*.css' \)); do
-            sed -i "s|{}.${key}|${wrapped_value}|g" "$file"
-            sed -i "s|({}).${key}|${wrapped_value}|g" "$file"
-        done
-    fi
+#!/bin/bash
+set -eu
+
+# Collect substitutions so each built asset is processed only once.
+substitutions=()
+for key in "${!REACT_APP_@}"; do
+    # Escape the JavaScript string first, then the sed replacement.
+    value=${!key}
+    value=${value//\\/\\\\}
+    value=${value//\"/\\\"}
+    value=${value//$'\n'/\\n}
+    value=${value//$'\r'/\\r}
+    value=${value//\\/\\\\}
+    value=${value//&/\\&}
+    value=${value//|/\\|}
+    substitutions+=(-e "s|globalThis\\.__runtime_${key}__|\"${value}\"|g")
 done
-[ -z "$@" ] && nginx -g 'daemon off;' || "$@"
+
+if (( ${#substitutions[@]} )); then
+    find /usr/share/nginx/html -type f -name '*.js' -exec sed -i "${substitutions[@]}" {} +
+fi
+
+if (( $# == 0 )); then
+    exec nginx -g 'daemon off;'
+fi
+exec "$@"
