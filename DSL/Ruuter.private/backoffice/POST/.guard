@@ -46,9 +46,16 @@ authenticate:
 
 check_authority_result:
   switch:
-    - condition: ${authority_result !== "false"}
-      next: guard_success
-  next: guard_fail
+    - condition: ${authority_result.code == "REFRESH"}
+      next: return_authority_error
+    - condition: ${authority_result === false || authority_result === "false"}
+      next: guard_fail
+  next: guard_success
+
+return_authority_error:
+  return: ${authority_result}
+  status: 401
+  next: end
 
 guard_success:
   return: "success"

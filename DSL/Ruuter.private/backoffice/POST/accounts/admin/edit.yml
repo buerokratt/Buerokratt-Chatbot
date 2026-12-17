@@ -126,6 +126,18 @@ updateRoles:
       roles: ${roles}
       created: ${new Date().toISOString()}
   result: add_roles_res
+  next: mark_user_tokens_update_required
+
+mark_user_tokens_update_required:
+  call: http.post
+  args:
+    url: "[#CHATBOT_TIM]/jwt/custom-jwt-update-required-sid"
+    dynamicParameters: true
+    headers:
+      Content-Type: text/plain
+    body:
+      dynamicBody: ${userIdCode}
+  result: update_required_result
   next: checkForDomains
 
 checkForDomains:

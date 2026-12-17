@@ -25,9 +25,22 @@ get_cookie_info:
 
 check_cookie_info_response:
   switch:
+    - condition: ${200 <= res.response.statusCodeValue && res.response.statusCodeValue < 300 && res.response.body != null && res.response.body.JWTUpdateRequired == true}
+      next: assign_refresh_error
     - condition: ${200 <= res.response.statusCodeValue && res.response.statusCodeValue < 300 && res.response.body != null}
       next: check_user_authority
   next: return_unauthorized
+
+assign_refresh_error:
+  assign:
+    cookie_error:
+      code: REFRESH
+  next: return_cookie_error
+
+return_cookie_error:
+  status: 401
+  return: ${cookie_error}
+  next: end
 
 check_user_authority:
   switch:
