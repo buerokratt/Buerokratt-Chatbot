@@ -17,6 +17,9 @@ declaration:
       - field: ended
         type: string
         description: "Body field 'ended'"  
+      - field: domain
+        type: string
+        description: "Widget domain"
     header:
       - field: cookie
         type: string
@@ -138,6 +141,14 @@ checkForCookie:
   switch:
     - condition: ${cookie === "nonce"}
       next: notify_chats_final
+  next: resolve_cookie_domain
+
+resolve_cookie_domain:
+  template: "[#CHATBOT_PROJECT_LAYER]/cookies/resolve-domain"
+  requestType: templates
+  body:
+    domain: ${incoming.body.domain}
+  result: cookieDomain
   next: checkForQueryChatId
 
 checkForQueryChatId:
@@ -196,7 +207,7 @@ assign_reissued_cookie:
   assign:
     chatCookie:
       chatJwt: ${reissued_cookie_result.response.body.token}
-      Domain: "[#DOMAIN]"
+      Domain: ${cookieDomain}
       Secure: true
       HttpOnly: true
       SameSite: "[#COOKIE_SAME_SITE]"
@@ -224,13 +235,14 @@ blacklist_chat_jwt:
 assign_chat_cookie:
   assign:
     chatCookie:
-      chatJwt: null
-      userJwt: null
-      Domain: "[#DOMAIN]"
+      chatJwt: ""
+      userJwt: ""
+      Domain: ${cookieDomain}
       Secure: true
       HttpOnly: true
       SameSite: "[#COOKIE_SAME_SITE]"
-      Max-Age: 0
+      Max-Age: false
+      Expires: "Thu, 01 Jan 1970 00:00:00 GMT"
   next: blacklist_user_jwt
 
 blacklist_user_jwt:

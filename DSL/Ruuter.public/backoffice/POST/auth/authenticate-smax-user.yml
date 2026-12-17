@@ -11,6 +11,9 @@ declaration:
       - field: code
         type: string
         description: "Body field 'code'"
+      - field: domain
+        type: string
+        description: "Widget domain"
 
 extractRequestData:
   assign:
@@ -113,11 +116,18 @@ generateCookie:
       }
   result: cookie_result
 
+resolve_cookie_domain:
+  template: "[#CHATBOT_PROJECT_LAYER]/cookies/resolve-domain"
+  requestType: templates
+  body:
+    domain: ${incoming.body.domain}
+  result: cookieDomain
+
 assign_cookie:
   assign:
     setCookie:
       customSmaxJwtCookie: ${cookie_result.response.body.token}
-      Domain: "[#DOMAIN]"
+      Domain: ${cookieDomain}
       Secure: true
       HttpOnly: true
       SameSite: "[#COOKIE_SAME_SITE]"

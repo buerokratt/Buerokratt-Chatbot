@@ -11,6 +11,9 @@ declaration:
       - field: chatId
         type: string
         description: "Body field 'chatId'"
+      - field: domain
+        type: string
+        description: "Widget domain"
     header:
       - field: cookie
         type: string
@@ -77,18 +80,27 @@ getChat:
 checkIfChatIsEnded:
   switch:
     - condition: ${res.response.body[0].status == "ENDED"}
-      next: unassign_cookie
+      next: resolve_cookie_domain
   next: return_result
+
+resolve_cookie_domain:
+  template: "[#CHATBOT_PROJECT_LAYER]/cookies/resolve-domain"
+  requestType: templates
+  body:
+    domain: ${incoming.body.domain}
+  result: cookieDomain
+  next: unassign_cookie
 
 unassign_cookie:
   assign:
     userCookie:
-      userJwt: null
-      Domain: "[#DOMAIN]"
+      userJwt: ""
+      Domain: ${cookieDomain}
       Secure: true
       HttpOnly: true
       SameSite: "[#COOKIE_SAME_SITE]"
-      Max-Age: 0
+      Max-Age: false
+      Expires: "Thu, 01 Jan 1970 00:00:00 GMT"
   next: remove_cookie
 
 remove_cookie:

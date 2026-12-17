@@ -126,13 +126,21 @@ generate_cookie:
         chatIds: ${existingChatIds.concat([chatUuid])}
         forwardTo: ""
   result: cookie_result
+  next: resolve_cookie_domain
+
+resolve_cookie_domain:
+  template: "[#CHATBOT_PROJECT_LAYER]/cookies/resolve-domain"
+  requestType: templates
+  body:
+    domain: ${domain}
+  result: cookieDomain
   next: assign_cookie
 
 assign_cookie:
   assign:
     setCookie:
       chatJwt: ${cookie_result.response.body.token}
-      Domain: "[#DOMAIN]"
+      Domain: ${cookieDomain}
       Secure: true
       HttpOnly: true
       SameSite: "[#COOKIE_SAME_SITE]"

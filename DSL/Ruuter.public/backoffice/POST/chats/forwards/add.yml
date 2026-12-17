@@ -7,6 +7,10 @@ declaration:
   returns: json
   namespace: backoffice
   allowlist:
+    body:
+      - field: domain
+        type: string
+        description: "Widget domain"
     header:
       - field: cookie
         type: string
@@ -121,6 +125,14 @@ updateChatJwt:
       JWTExpirationTimestamp: ${JWTExpirationTimestamp}
       forwardTo: ${activeChat.forwardTo}
   result: chatJwtRes
+  next: resolve_cookie_domain
+
+resolve_cookie_domain:
+  template: "[#CHATBOT_PROJECT_LAYER]/cookies/resolve-domain"
+  requestType: templates
+  body:
+    domain: ${incoming.body.domain}
+  result: cookieDomain
   next: assign_cookie
 
 assign_cookie:
@@ -128,7 +140,7 @@ assign_cookie:
     setCookie:
       redirectJwt: ${forwardChatRes.response.body.data.format_forward_destination_response.redirectJwt}
       maxAge: 7200
-      Domain: "[#DOMAIN]"
+      Domain: ${cookieDomain}
       Secure: true
       HttpOnly: true
       SameSite: "[#COOKIE_SAME_SITE]"

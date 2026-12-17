@@ -15,6 +15,9 @@ declaration:
       - field: chatId
         type: string
         description: "Optional: which chat (of possibly several tracked in the chatJwt cookie) this request concerns. Must be one of the cookie's chatIds or the request is denied."
+      - field: domain
+        type: string
+        description: "Widget domain"
 
 get_tara_user_info:
   call: http.get
@@ -156,13 +159,21 @@ generate_cookie:
         "fullName": "${(firstName ?? '') + ' ' + (lastName ?? '')}"
       }
   result: cookie_result
+  next: resolve_cookie_domain
+
+resolve_cookie_domain:
+  template: "[#CHATBOT_PROJECT_LAYER]/cookies/resolve-domain"
+  requestType: templates
+  body:
+    domain: ${incoming.params.domain}
+  result: cookieDomain
   next: assign_cookie
 
 assign_cookie:
   assign:
     setCookie:
       userJwt: ${cookie_result.response.body.token}
-      Domain: "[#DOMAIN]"
+      Domain: ${cookieDomain}
       Secure: true
       HttpOnly: true
       SameSite: "[#COOKIE_SAME_SITE]"
