@@ -11,6 +11,10 @@ declaration:
       - field: cookie
         type: string
         description: "Cookie field"
+    params:
+      - field: domain
+        type: string
+        description: "Widget domain"
 
 extend_cookie:
   call: http.post
@@ -23,13 +27,21 @@ extend_cookie:
       "chatJwt"
   result: cookie_result
   error: return_extend_fail_public
+  next: resolve_cookie_domain
+
+resolve_cookie_domain:
+  template: "[#CHATBOT_PROJECT_LAYER]/cookies/resolve-domain"
+  requestType: templates
+  body:
+    domain: ${incoming.params.domain}
+  result: cookieDomain
   next: assign_cookie
 
 assign_cookie:
   assign:
     setCookie:
       chatJwt: ${cookie_result.response.body.token}
-      Domain: "[#DOMAIN]"
+      Domain: ${cookieDomain}
       Secure: true
       HttpOnly: true
       SameSite: "[#COOKIE_SAME_SITE]"

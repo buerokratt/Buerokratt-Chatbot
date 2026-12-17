@@ -1,0 +1,19 @@
+extract_cookie_domain_data:
+  assign:
+    allowedCookieDomains: ${'[#DOMAIN_PUBLIC]'.split(',').filter(d => !d.includes('#')).map(d => d.trim().toLowerCase().split('://').pop().split('/')[0].split('?')[0].split(':')[0]).filter(d => d.length > 0)}
+    passedDomainHost: ${String(incoming.body?.domain ?? '').trim().toLowerCase().split('://').pop().split('/')[0].split('?')[0].split('#')[0].split(':')[0]}
+  next: check_passed_domain_is_allowed
+
+check_passed_domain_is_allowed:
+  switch:
+    - condition: ${passedDomainHost.length > 0 && allowedCookieDomains.includes(passedDomainHost)}
+      next: return_passed_domain
+  next: return_default_domain
+
+return_passed_domain:
+  return: ${passedDomainHost}
+  next: end
+
+return_default_domain:
+  return: ${allowedCookieDomains[0] ?? '[#DOMAIN]'}
+  next: end
