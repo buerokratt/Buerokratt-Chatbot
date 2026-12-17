@@ -29,6 +29,9 @@ module.exports = {
       return process.env.LOG_LEVEL?.toLowerCase() === 'trace' ? 'trace' : 'info';
     },
   },
+  newNotificationsConfig: {
+    eventUrl: process.env.NEW_NOTIFICATIONS_NODE_EVENT_URL,
+  },
   azureAgenticAuthConfig: {
     grantType: process.env.AZURE_GRANT_TYPE,
     tenantId: process.env.AZURE_TENANT_ID,
