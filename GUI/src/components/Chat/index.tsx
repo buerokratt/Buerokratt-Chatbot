@@ -451,11 +451,6 @@ const Chat: FC<ChatProps> = ({
     },
   });
 
-  const messageReadStatusRef = useRef({
-    messageId: null,
-    readTime: null,
-  });
-
   const endUserFullName = getUserName();
 
   useEffect(() => {
@@ -636,19 +631,20 @@ const Chat: FC<ChatProps> = ({
       setResponseText('');
     } else {
       setSelectedMessage(message);
-      setResponseText(message.content);
+      setResponseText(message.content || '');
     }
   };
 
   const checkIsMessageEditable = (message: Message): boolean => {
+    if (!userInfo) return false;
     const lastestCsaMessage = messagesList.filter((m) => m.authorId === userInfo.idCode).pop();
     const isLastCsaMessage = lastestCsaMessage?.id === message.id;
-    return (
+    return Boolean(
       isChatEditingAllowed &&
       chat.customerSupportId === userInfo.idCode &&
       message.authorId === userInfo.idCode &&
       message.id &&
-      isLastCsaMessage
+      isLastCsaMessage,
     );
   };
 
@@ -764,7 +760,6 @@ const Chat: FC<ChatProps> = ({
                       <div key={`${message.authorTimestamp}-${i}`}>
                         <ChatMessage
                           message={message}
-                          readStatus={messageReadStatusRef}
                           onSelect={(m) => {
                             if (checkIsMessageEditable(message)) handleSelectMessage(m);
                           }}

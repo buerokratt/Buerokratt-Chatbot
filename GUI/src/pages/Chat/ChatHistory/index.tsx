@@ -14,7 +14,7 @@ const History: FC = () => {
       showDownload={true}
       showSortingLabel={import.meta.env.REACT_APP_SHOW_HISTORY_SORTING === 'true'}
       user={useStore.getState().userInfo}
-      userDomains={useStore}
+      userDomains={useStore as any}
     />
   );
 };

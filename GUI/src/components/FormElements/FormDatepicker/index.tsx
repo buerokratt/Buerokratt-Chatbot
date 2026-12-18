@@ -32,10 +32,19 @@ const FormDatepicker = forwardRef<any, FormDatepickerProps>(
 
     const datepickerClasses = clsx('datepicker', disabled && 'datepicker--disabled');
 
-    const validMinTime = minTime ? new Date(minTime) : new Date().setHours(0, 0, 0);
-    const validMaxTime = maxTime ? new Date(maxTime) : new Date().setHours(23, 45, 0);
+    const minTimeDefault = new Date();
+    minTimeDefault.setHours(0, 0, 0, 0);
+    const maxTimeDefault = new Date();
+    maxTimeDefault.setHours(23, 45, 0, 0);
+    const validMinTime = minTime ? new Date(minTime) : minTimeDefault;
+    const validMaxTime = maxTime ? new Date(maxTime) : maxTimeDefault;
 
-    const handleChange = (date: Date) => {
+    const handleChange = (date: Date | null) => {
+      if (!date) {
+        onChange(null);
+        return;
+      }
+
       if (timePicker) {
         if (date < validMinTime) {
           onChange(validMinTime);

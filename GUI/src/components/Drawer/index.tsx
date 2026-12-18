@@ -1,3 +1,4 @@
+// @ts-ignore -- temporary: @formkit/auto-animate has no declaration file
 import autoAnimate from '@formkit/auto-animate';
 import { Icon } from 'components';
 import { CSSProperties, FC, PropsWithChildren, useEffect, useRef } from 'react';

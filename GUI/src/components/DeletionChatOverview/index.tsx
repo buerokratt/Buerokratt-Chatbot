@@ -177,6 +177,8 @@ const ChatOverview: FC<PropsWithChildren<DeletionChatOverViewProps>> = ({
       getAllEndedChats.mutate({
         startDate: format(new Date(startDate), 'yyyy-MM-dd'),
         endDate: format(new Date(endDate), 'yyyy-MM-dd'),
+        startAuthDate: format(authDateStart, 'yyyy-MM-dd'),
+        startAnonDate: format(anonDateStart, 'yyyy-MM-dd'),
         pagination,
         sorting,
         search,
@@ -454,6 +456,7 @@ const ChatOverview: FC<PropsWithChildren<DeletionChatOverViewProps>> = ({
             trigger={messagesTrigger}
             onChatStatusChange={setStatusChangeModal}
             onCommentChange={handleCommentChange}
+            selectedStatus={null}
           />
         </Drawer>
       )}

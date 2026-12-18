@@ -75,6 +75,7 @@ declare module '@tanstack/react-table' {
   interface TableMeta<TData extends RowData> {
     getRowStyles: (row: Row<TData>) => CSSProperties;
   }
+  // @ts-expect-error Temporary workaround for the duplicate TanStack Column declaration.
   class Column<TData extends RowData> {
     columnDef: CustomColumnDef;
   }
