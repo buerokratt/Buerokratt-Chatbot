@@ -60,8 +60,9 @@ const DeleteConversations: FC = () => {
   useEffect(() => {
     setEndDate(subDays(new Date(), -1));
     if (deleteConfig) {
-      setIsAnonymMessaged(deleteConfig.isAnonymConversations === 'true');
-      setIsAuthMessages(deleteConfig.isAuthConversations === 'true');
+      console.log(deleteConfig);
+      setIsAnonymMessaged(`${deleteConfig.isAnonymConversations}` === 'true');
+      setIsAuthMessages(`${deleteConfig.isAuthConversations}` === 'true');
       setAuthPeriod(Number(deleteConfig.authPeriod ?? 160));
       setAnonymPeriod(Number(deleteConfig.anonymPeriod ?? 160));
       const isoString = deleteConfig?.deletionTimeISO || new Date().toISOString();

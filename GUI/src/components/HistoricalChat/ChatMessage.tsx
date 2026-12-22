@@ -30,7 +30,7 @@ const ChatMessage: FC<ChatMessageProps> = ({ message, onMessageClick }) => {
           <Markdownify message={message.content ?? ''} sanitizeLinks={message.authorRole === 'end-user'} />
         </button>
         <time dateTime={message.created} className="historical-chat__message-date">
-          {format(new Date(message.created), 'HH:mm:ss')}
+          {message.created && format(new Date(message.created), 'HH:mm:ss')}
         </time>
       </div>
       {buttons.length > 0 && <ButtonMessage buttons={buttons} />}

@@ -5,7 +5,7 @@ WORKDIR /usr/buerokratt-chatbot
 COPY ./package*.json ./
 
 FROM image AS build
-RUN npm install --legacy-peer-deps --mode=development
+RUN npm ci --legacy-peer-deps
 COPY . .
 RUN ./node_modules/.bin/vite build --mode=development
 VOLUME /usr/buerokratt-chatbot

@@ -1,5 +1,5 @@
 import axios, { AxiosError } from 'axios';
-import { useEffect } from 'react';
+import { useEffect, PropsWithChildren } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const api = axios.create({
@@ -32,7 +32,7 @@ const notificationApiDev = axios.create({
   withCredentials: false,
 });
 
-const AxiosInterceptor = ({ children }) => {
+const AxiosInterceptor = ({ children }: PropsWithChildren) => {
   const { t } = useTranslation();
 
   useEffect(() => {

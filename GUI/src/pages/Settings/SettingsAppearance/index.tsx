@@ -81,7 +81,7 @@ const SettingsAppearance: FC = () => {
 
       reset({
         ...res,
-        isWidgetActive: res.isWidgetActive === 'true',
+        isWidgetActive: `${res.isWidgetActive}` === 'true',
         widgetAnimation: res.widgetAnimation?.length === 0 ? 'shockwave' : res.widgetAnimation,
       });
 

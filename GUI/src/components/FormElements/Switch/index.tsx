@@ -1,5 +1,5 @@
 import * as RadixSwitch from '@radix-ui/react-switch';
-import { forwardRef, ReactNode, useId } from 'react';
+import { forwardRef, ReactNode, useEffect, useId, useRef } from 'react';
 import { ControllerRenderProps } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
@@ -22,11 +22,20 @@ const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
   ({ onLabel, offLabel, onColor, name, label, checked, hideLabel, onCheckedChange, defaultChecked, tooltip }, ref) => {
     const id = useId();
     const { t } = useTranslation();
+    const switchRef = useRef<HTMLDivElement>(null);
     const onValueLabel = onLabel || t('global.on');
     const offValueLabel = offLabel || t('global.off');
 
+    useEffect(() => {
+      const element = switchRef.current;
+      if (!element) return;
+
+      if (onColor) element.style.setProperty('--active-color', onColor);
+      else element.style.removeProperty('--active-color');
+    }, [onColor]);
+
     return (
-      <div className="switch" style={{ [`${'--active-color'}`]: onColor }}>
+      <div ref={switchRef} className="switch">
         {label && !hideLabel && (
           <label htmlFor={id} className="switch__label">
             {label}

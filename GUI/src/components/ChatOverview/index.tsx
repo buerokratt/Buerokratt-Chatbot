@@ -476,6 +476,7 @@ const ChatOverview: FC<PropsWithChildren<ChatOverViewProps>> = ({ fromDate, unti
             trigger={messagesTrigger}
             onChatStatusChange={setStatusChangeModal}
             onCommentChange={handleCommentChange}
+            selectedStatus={null}
           />
         </Drawer>
       )}

@@ -64,7 +64,7 @@ const FormSelect = forwardRef<HTMLSelectElement, FormSelectProps>(
     });
 
     useEffect(() => {
-      const updatedSelection = options.find((o) => o.value === defaultValue) || placeholderValue;
+      const updatedSelection = options.find((o) => o.value === defaultValue) ?? null;
       setSelectedItem(updatedSelection);
     }, [defaultValue, options]);
 

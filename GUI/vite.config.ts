@@ -1,6 +1,5 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import tsconfigPaths from 'vite-tsconfig-paths';
 import svgr from 'vite-plugin-svgr';
 import path from 'path';
 
@@ -9,7 +8,6 @@ export default defineConfig({
   envPrefix: 'REACT_APP_',
   plugins: [
     react(),
-    tsconfigPaths(),
     svgr(),
     // TODO: Remove after @buerokratt-ria/header and @buerokratt-ria/common-gui-components
     // migrate their SVG imports from the legacy named ReactComponent export to ?react,
@@ -19,11 +17,11 @@ export default defineConfig({
       svgrOptions: { exportType: 'named' },
     }),
   ],
-  base: 'chat',
+  base: '/chat/',
   css: {
     preprocessorOptions: {
       scss: {
-        loadPaths: [path.resolve(__dirname)],
+        loadPaths: [path.resolve(import.meta.dirname)],
       },
     },
   },
@@ -31,6 +29,11 @@ export default defineConfig({
     outDir: './build',
     target: 'es2015',
     emptyOutDir: true,
+  },
+  optimizeDeps: {
+    // This package publishes its TypeScript source as its entry point. Rolldown's
+    // dependency optimizer resolves one of its deep imports inconsistently.
+    exclude: ['@buerokratt-ria/header'],
   },
   server: {
     headers: {
@@ -40,9 +43,10 @@ export default defineConfig({
     },
   },
   resolve: {
+    tsconfigPaths: true,
     alias: {
-      '~@fontsource': path.resolve(__dirname, 'node_modules/@fontsource'),
-      '@': `${path.resolve(__dirname, './src')}`,
+      '~@fontsource': path.resolve(import.meta.dirname, 'node_modules/@fontsource'),
+      '@': path.resolve(import.meta.dirname, './src'),
     },
   },
 });
