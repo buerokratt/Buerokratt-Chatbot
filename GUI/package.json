@@ -20,6 +20,7 @@
   "dependencies": {
     "@buerokratt-ria/header": "^0.1.58",
     "@buerokratt-ria/menu": "^0.2.15",
+    "@buerokratt-ria/notifications": "^0.0.3",
     "@buerokratt-ria/styles": "^0.0.1",
     "@buerokratt-ria/common-gui-components": "^0.0.74",
     "@fontsource/roboto": "^4.5.8",
@@ -109,7 +110,7 @@
     "msw": "^3.0.10",
     "prettier": "^3.7.4",
     "sass": "^1.57.0",
-    "typescript": "^4.9.3",
+    "typescript": "^5.9.3",
     "typescript-eslint": "^8.46.4",
     "vite": "^6.4.4",
     "vite-plugin-env-compatible": "^1.1.1",
