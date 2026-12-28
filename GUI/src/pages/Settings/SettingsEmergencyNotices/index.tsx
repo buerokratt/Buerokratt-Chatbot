@@ -24,7 +24,7 @@ import { SelectOption } from 'types';
 const SettingsEmergencyNotices: FC = () => {
   const { t } = useTranslation();
   const toast = useToast();
-  const { register, control, handleSubmit, reset, setValue } = useForm<EmergencyNotice>({
+  const { register, control, handleSubmit, reset } = useForm<EmergencyNotice>({
     defaultValues: {
       emergencyNoticeStartISO: new Date(),
       emergencyNoticeEndISO: new Date(),
@@ -57,17 +57,19 @@ const SettingsEmergencyNotices: FC = () => {
         selectedDomain,
       );
 
-      const { isEmergencyNoticeVisible, emergencyNoticeStartISO, emergencyNoticeEndISO, emergencyNoticeText } =
-        data.response;
-
-      if (emergencyNoticeStartISO === '') return;
+      const notice = typeof data.response === 'string' ? undefined : data.response;
+      const isEmergencyNoticeVisible = notice?.isEmergencyNoticeVisible ?? 'false';
+      const emergencyNoticeStartISO = notice?.emergencyNoticeStartISO;
+      const emergencyNoticeEndISO = notice?.emergencyNoticeEndISO;
+      const emergencyNoticeText = notice?.emergencyNoticeText ?? '';
 
       const isEmergencyNoticeVisibleBoolean = isEmergencyNoticeVisible === 'true';
       setIsEmergencyNoticeVisible(isEmergencyNoticeVisibleBoolean);
-      setEmergencyNoticeText(emergencyNoticeText ?? '');
+      setEmergencyNoticeText(emergencyNoticeText);
+      const today = new Date();
       reset({
-        emergencyNoticeStartISO: isEmergencyNoticeVisibleBoolean ? new Date(emergencyNoticeStartISO) : new Date(),
-        emergencyNoticeEndISO: new Date(emergencyNoticeEndISO ?? '0'),
+        emergencyNoticeStartISO: emergencyNoticeStartISO ? new Date(emergencyNoticeStartISO) : today,
+        emergencyNoticeEndISO: emergencyNoticeEndISO ? new Date(emergencyNoticeEndISO) : today,
         emergencyNoticeText,
         isEmergencyNoticeVisible,
       });
@@ -78,9 +80,6 @@ const SettingsEmergencyNotices: FC = () => {
   };
 
   const handleSwitchChange = (checked: boolean) => {
-    const today = new Date();
-    setValue('emergencyNoticeStartISO', today);
-    setValue('emergencyNoticeEndISO', today);
     setIsEmergencyNoticeVisible(checked);
   };
 

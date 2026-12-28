@@ -7,5 +7,5 @@ export interface EmergencyNotice {
 }
 
 export interface EmergencyNoticeResponse {
-  response: EmergencyNotice;
+  response: EmergencyNotice | 'not_found';
 }
