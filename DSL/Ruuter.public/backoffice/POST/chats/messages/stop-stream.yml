@@ -11,10 +11,33 @@ declaration:
       - field: channelId
         type: string
         description: "Body field 'channelId'"
+    header:
+      - field: cookie
+        type: string
+        description: "Cookie field"    
 
 extractRequestData:
   assign:
     channelId: ${incoming.body.channelId}
+
+get_chat_info:
+  call: http.post
+  args:
+   url: "[#CHATBOT_TIM]/jwt/custom-jwt-userinfo"
+   contentType: plaintext
+   headers:
+    cookie: ${incoming.headers.cookie}
+   plaintext:
+      "chatJwt"
+  result: infoRes
+  error: return_forbidden
+  next: validateRequestChannelId
+
+validateRequestChannelId:
+  switch:
+    - condition: ${(infoRes.response.body?.chatIds ?? []).includes(channelId)}
+      next: stop_ai_stream
+  next: return_forbidden
 
 stop_ai_stream:
   call: http.post
@@ -28,3 +51,9 @@ stop_ai_stream:
 
 return_result:
   return: "stream stopped"
+  next: end
+
+return_forbidden:
+  status: 403
+  return: "Chat access denied"
+  next: end

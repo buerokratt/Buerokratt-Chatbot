@@ -16,13 +16,36 @@ declaration:
         description: "Body field 'clientTimestamp'"
       - field: domain
         type: string
-        description: "Body field 'domain'"  
+        description: "Body field 'domain'"
+    header:
+      - field: cookie
+        type: string
+        description: "Cookie field"    
 
 extractRequestData:
   assign:
     chatId: "${incoming.body.chatId}"
     clientTimestamp: "${incoming.body.clientTimestamp}"
     domain: "${incoming.body.domain}"
+
+get_chat_info:
+  call: http.post
+  args:
+   url: "[#CHATBOT_TIM]/jwt/custom-jwt-userinfo"
+   contentType: plaintext
+   headers:
+    cookie: ${incoming.headers.cookie}
+   plaintext:
+      "chatJwt"
+  result: infoRes
+  error: return_forbidden
+  next: validateRequestChatId
+
+validateRequestChatId:
+  switch:
+    - condition: ${(infoRes.response.body?.chatIds ?? []).includes(chatId)}
+      next: checkForDomain
+  next: return_forbidden
 
 checkForDomain:
   switch:
@@ -100,4 +123,9 @@ insertGreetingMessage:
 
 returnSuccess:
   return: "Greeting Message Sent Successfully"
+  next: end
+
+return_forbidden:
+  status: 403
+  return: "Chat access denied"
   next: end

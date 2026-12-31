@@ -29,6 +29,10 @@ declaration:
       - field: endUserUrl
         type: string
         description: "Body field 'endUserUrl'"
+    header:
+      - field: cookie
+        type: string
+        description: "Cookie field"
 
 extractRequestData:
   assign:
@@ -43,6 +47,25 @@ extractRequestData:
     isOrgAvailable: false
     messageTimestamp: ${new Date().toISOString()}
     messageEndUserUrl: ${incoming.body.endUserUrl ?? ''}
+
+get_chat_info:
+  call: http.post
+  args:
+   url: "[#CHATBOT_TIM]/jwt/custom-jwt-userinfo"
+   contentType: plaintext
+   headers:
+    cookie: ${incoming.headers.cookie}
+   plaintext:
+      "chatJwt"
+  result: infoRes
+  error: return_forbidden
+  next: validateRequestChatId
+
+validateRequestChatId:
+  switch:
+    - condition: ${(infoRes.response.body?.chatIds ?? []).includes(sender)}
+      next: get_bot_name
+  next: return_forbidden
 
 get_bot_name:
   call: http.post
@@ -244,6 +267,8 @@ change_chat_status:
   call: http.post
   args:
     url: "[#CHATBOT_RUUTER_PUBLIC]/chats/change-status"
+    headers:
+      cookie: ${incoming.headers.cookie}
     body:
       chatId: ${sender}
       status: "VALIDATING"
@@ -384,4 +409,9 @@ return_bot_name_does_not_exist:
 return_bad_request:
   status: 400
   return: "Bad Request"
+  next: end
+
+return_forbidden:
+  status: 403
+  return: "Chat access denied"
   next: end

@@ -51,18 +51,13 @@ assignValidatedChatId:
 
 check_info_response:
   switch:
-    - condition: ${infoRes.response.body}
+    - condition: ${infoRes.response.body?.chatId != null}
       next: assignInfoChatId
-  next: assignChatId
+  next: return_forbidden
 
 assignInfoChatId:
   assign:
     chatId: ${infoRes.response.body.chatId}
-  next: getChatMessages
-
-assignChatId:
-  assign:
-    chatId: ${incoming.body.chatId}
   next: getChatMessages
 
 getChatMessages:

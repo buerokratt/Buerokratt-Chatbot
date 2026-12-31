@@ -36,7 +36,25 @@ extractRequestData:
     authorTimestamp: "${incoming.body.message.authorTimestamp}"
     status: "${incoming.body.status}"
     endedTimestamp: ${incoming.body.ended ?? new Date().toISOString()}
-  next: deleteMessagePreview
+  next: get_chat_info
+
+get_chat_info:
+  call: http.post
+  args:
+    url: "[#CHATBOT_TIM]/jwt/custom-jwt-userinfo"
+    contentType: plaintext
+    headers:
+      cookie: ${cookie}
+    plaintext: "chatJwt"
+  result: infoRes
+  error: return_forbidden
+  next: validateRequestChatId
+
+validateRequestChatId:
+  switch:
+    - condition: ${(infoRes.response.body?.chatIds ?? []).includes(chatId)}
+      next: deleteMessagePreview
+  next: return_forbidden
 
 deleteMessagePreview:
   call: http.post
@@ -132,12 +150,6 @@ endChat:
       receivedFrom: ${activeChat.receivedFrom ?? ""}
       receivedFromName: ${activeChat.receivedFromName ?? ""}
   result: end_chat_res
-  next: checkForCookie
-
-checkForCookie:
-  switch:
-    - condition: ${cookie === "nonce"}
-      next: notify_chats_final
   next: checkForQueryChatId
 
 checkForQueryChatId:
@@ -202,14 +214,6 @@ assign_reissued_cookie:
       SameSite: "[#COOKIE_SAME_SITE]"
   next: notify_chats
 
-notify_chats_final:
-  template: "[#CHATBOT_PROJECT_LAYER]/chats/notify"
-  requestType: templates
-  body:
-    chatId: ${chatId}
-  result: chats_notify_res
-  next: return_empty_result
-
 blacklist_chat_jwt:
   call: http.post
   args:
@@ -265,11 +269,12 @@ return_result:
   return: "Ended Chat Successfully"
   next: end
 
-return_empty_result:
-  return: "Ended Chat Successfully"
-  next: end
-
 return_chat_ended:
   return: "Chat Has Ended"
   status: 400
+  next: end
+
+return_forbidden:
+  status: 403
+  return: "Chat access denied"
   next: end
