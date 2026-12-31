@@ -11,10 +11,33 @@ declaration:
       - field: chatId
         type: string
         description: "Body field 'chatId'"
+    header:
+      - field: cookie
+        type: string
+        description: "Cookie field"
 
 assignIncoming:
   assign:
     chatId: ${incoming.body.chatId}
+
+get_chat_info:
+  call: http.post
+  args:
+   url: "[#CHATBOT_TIM]/jwt/custom-jwt-userinfo"
+   contentType: plaintext
+   headers:
+    cookie: ${incoming.headers.cookie}
+   plaintext:
+      "chatJwt"
+  result: infoRes
+  error: return_forbidden
+  next: validateRequestChatId
+
+validateRequestChatId:
+  switch:
+    - condition: ${(infoRes.response.body?.chatIds ?? []).includes(chatId)}
+      next: getDurationTotalInSeconds
+  next: return_forbidden
 
 getDurationTotalInSeconds:
   call: http.post
@@ -58,4 +81,9 @@ getEstimatedWaitingTime:
 
 returnSuccess:
   return: ${estimatedWaitingTime.response.body}
+  next: end
+
+return_forbidden:
+  status: 403
+  return: "Chat access denied"
   next: end

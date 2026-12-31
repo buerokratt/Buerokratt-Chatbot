@@ -14,11 +14,34 @@ declaration:
       - field: feedbackRating
         type: string
         description: "Body field 'feedbackRating'"
+    header:
+      - field: cookie
+        type: string
+        description: "Cookie field"
 
 extractRequestData:
   assign:
     chatId: ${incoming.body.chatId}
     rating: ${incoming.body.feedbackRating}
+
+get_chat_info:
+  call: http.post
+  args:
+   url: "[#CHATBOT_TIM]/jwt/custom-jwt-userinfo"
+   contentType: plaintext
+   headers:
+    cookie: ${incoming.headers.cookie}
+   plaintext:
+      "chatJwt"
+  result: infoRes
+  error: return_forbidden
+  next: validateRequestChatId
+
+validateRequestChatId:
+  switch:
+    - condition: ${(infoRes.response.body?.chatIds ?? []).includes(chatId)}
+      next: check_rating_limit
+  next: return_forbidden
 
 check_rating_limit:
   switch:
@@ -43,4 +66,9 @@ return_result:
 
 return_invalid_rating:
   return: "error: invalid rating"
+  next: end
+
+return_forbidden:
+  status: 403
+  return: "Chat access denied"
   next: end

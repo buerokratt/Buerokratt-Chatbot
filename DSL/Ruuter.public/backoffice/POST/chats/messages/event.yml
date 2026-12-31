@@ -26,6 +26,10 @@ declaration:
       - field: rating
         type: string
         description: "Body field 'rating'"
+    header:
+      - field: cookie
+        type: string
+        description: "Cookie field"     
 
 extractRequestData:
   assign:
@@ -49,7 +53,26 @@ getMessageById:
 assignMessage:
   assign:
     message: ${res.response.body[0]}
-  next: insertMessage
+  next: get_chat_info
+
+get_chat_info:
+  call: http.post
+  args:
+   url: "[#CHATBOT_TIM]/jwt/custom-jwt-userinfo"
+   contentType: plaintext
+   headers:
+    cookie: ${incoming.headers.cookie}
+   plaintext:
+      "chatJwt"
+  result: infoRes
+  error: return_forbidden
+  next: validateRequestChatId
+
+validateRequestChatId:
+  switch:
+    - condition: ${(infoRes.response.body?.chatIds ?? []).includes(message.chatBaseId)}
+      next: insertMessage
+  next: return_forbidden
 
 insertMessage:
   call: http.post
@@ -94,4 +117,9 @@ notify_messages:
 
 return_result:
   return: "Message Event Sent Successfully"
+  next: end
+
+return_forbidden:
+  status: 403
+  return: "Chat access denied"
   next: end

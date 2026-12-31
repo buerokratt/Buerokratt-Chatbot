@@ -17,6 +17,10 @@ declaration:
       - field: endUserPhone
         type: string
         description: "Body field 'endUserPhone'"
+    header:
+      - field: cookie
+        type: string
+        description: "Cookie field"
 
 assignIncoming:
   assign:
@@ -24,11 +28,24 @@ assignIncoming:
     email: ${incoming.body.endUserEmail}
     phone: ${incoming.body.endUserPhone}
 
-checkChatId:
+get_chat_info:
+  call: http.post
+  args:
+   url: "[#CHATBOT_TIM]/jwt/custom-jwt-userinfo"
+   contentType: plaintext
+   headers:
+    cookie: ${incoming.headers.cookie}
+   plaintext:
+      "chatJwt"
+  result: infoRes
+  error: return_forbidden
+  next: validateRequestChatId
+
+validateRequestChatId:
   switch:
-    - condition: ${!!chatId && chatId !== "" && chatId !== null}
+    - condition: ${(infoRes.response.body?.chatIds ?? []).includes(chatId)}
       next: insertEmailAndPhone
-  next: returnNoChatId
+  next: return_forbidden
 
 insertEmailAndPhone:
   call: http.post
@@ -54,6 +71,7 @@ return_result:
   return: Updated ${chatId} with ${email} and ${phone}.
   next: end
 
-returnNoChatId:
-  return: Missing chatId in request body.
+return_forbidden:
+  status: 403
+  return: "Chat access denied"
   next: end

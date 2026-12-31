@@ -267,6 +267,8 @@ postGreetingMessage:
   call: http.post
   args:
     url: "[#CHATBOT_RUUTER_PUBLIC]/chats/messages/greeting"
+    headers:
+      cookie: ${'chatJwt=' + cookie_result.response.body.token}
     body:
       chatId: ${chatUuid}
       authorTimestamp: ${authorTimestamp}

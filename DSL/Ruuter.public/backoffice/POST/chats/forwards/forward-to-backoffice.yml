@@ -19,7 +19,11 @@ declaration:
         description: "Body field 'holidays'"
       - field: domain
         type: string
-        description: "Body field 'domain'"  
+        description: "Body field 'domain'"
+    header:
+      - field: cookie
+        type: string
+        description: "Cookie field"    
 
 extractRequestData:
   assign:
@@ -30,7 +34,26 @@ extractRequestData:
     holidays: ${incoming.body.holidays}
     holidayNames: ${incoming.body.holidayNames}
     domain: ${incoming.body.domain}
-  next: check_if_domain_exists
+  next: get_chat_info
+
+get_chat_info:
+  call: http.post
+  args:
+   url: "[#CHATBOT_TIM]/jwt/custom-jwt-userinfo"
+   contentType: plaintext
+   headers:
+    cookie: ${incoming.headers.cookie}
+   plaintext:
+      "chatJwt"
+  result: infoRes
+  error: return_forbidden
+  next: validateRequestChatId
+
+validateRequestChatId:
+  switch:
+    - condition: ${(infoRes.response.body?.chatIds ?? []).includes(chatId)}
+      next: check_if_domain_exists
+  next: return_forbidden
 
 check_if_domain_exists:
   switch:
@@ -356,4 +379,9 @@ return_chat_already_forwarded:
 return_bot_is_not_active:
   status: 400
   return: "Bot is not active"
+  next: end
+
+return_forbidden:
+  status: 403
+  return: "Chat access denied"
   next: end
